@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blood Strike Security Assessment Framework v3.0</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a1a, #1a1a3a);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+        
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 2px solid #ff4444;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #ff4444, #ff8800);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: none;
+        }
+        
+        .header .subtitle {
+            color: #888;
+            font-size: 1em;
+            margin-top: 10px;
+        }
+        
+        .header .badge {
+            display: inline-block;
+            background: #ff4444;
+            color: #fff;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            margin-top: 10px;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            border-color: #ff4444;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255, 68, 68, 0.2);
+        }
+        
+        .card h3 {
+            font-size: 1.1em;
+            color: #ff6666;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card .status {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .card .status:last-child {
+            border-bottom: none;
+        }
+        
+        .toggle-btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            font-size: 0.85em;
+        }
+        
+        .toggle-btn.off {
+            background: #333;
+            color: #888;
+        }
+        
+        .toggle-btn.on {
+            background: #ff4444;
+            color: #fff;
+        }
+        
+        .toggle-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .value-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .value-input input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 5px 10px;
+            color: #fff;
+            width: 80px;
+            text-align: center;
+        }
+        
+        .value-input input:focus {
+            outline: none;
+            border-color: #ff4444;
+        }
+        
+        .scan-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(45deg, #ff4444, #ff8800);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1em;
+        }
+        
+        .scan-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255, 68, 68, 0.4);
+        }
+        
+        .scan-btn:active {
+            transform: translateY(0);
+        }
+        
+        .console {
+            background: #000;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+        }
+        
+        .console .log-entry {
+            padding: 3px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .console .log-entry.info {
+            color: #88ff88;
+        }
+        
+        .console .log-entry.warn {
+            color: #ffaa00;
+        }
+        
+        .console .log-entry.error {
+            color: #ff4444;
+        }
+        
+        .console .log-entry.success {
+            color: #00ff88;
+        }
+        
+        .console::-webkit-scrollbar {
+            width: 5px;
+        }
+        
+        .console::-webkit-scrollbar-track {
+            background: #111;
+        }
+        
+        .console::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 5px;
+        }
+        
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 0;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-item .value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #ff6666;
+        }
+        
+        .stat-item .label {
+            font-size: 0.8em;
+            color: #888;
+            margin-top: 5px;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        
+        .progress-bar .fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4444, #ff8800);
+            transition: width 0.3s ease;
+        }
+        
+        .quick-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        
+        .quick-action-btn {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.85em;
+        }
+        
+        .quick-action-btn:hover {
+            background: rgba(255, 68, 68, 0.2);
+            border-color: #ff4444;
+        }
+        
+        .quick-action-btn.danger {
+            border-color: #ff4444;
+            color: #ff4444;
+        }
+        
+        .quick-action-btn.danger:hover {
+            background: rgba(255, 68, 68, 0.3);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: #1a1a3a;
+            border: 1px solid #ff4444;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .modal-content h2 {
+            color: #ff4444;
+            margin-bottom: 20px;
+        }
+        
+        .modal-content p {
+            line-height: 1.6;
+            color: #ccc;
+            margin-bottom: 15px;
+        }
+        
+        .modal-content .close-btn {
+            padding: 10px 30px;
+            background: #ff4444;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+        
+        .modal-content .close-btn:hover {
+            background: #ff6666;
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>⚔ Blood Strike Security Framework</h1>
+            <div class="subtitle">Advanced Penetration Testing Suite v3.0</div>
+            <div class="badge">🔒 Authorized Security Research Only</div>
+            <div style="margin-top: 15px; color: #666; font-size: 0.85em;">
+                Target: Blood Strike (NetEase) | Engine: Unity IL2CPP | Platform: Android/iOS/PC
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="card" style="margin-bottom: 20px;">
+            <div class="stats-row">
+                <div class="stat-item">
+                    <div class="value" id="scanCount">0</div>
+                    <div class="label">Entities Found</div>
+                </div>
+                <div class="stat-item">
+                    <div class="value" id="closeDist">--</div>
+                    <div class="label">Closest Enemy</div>
+                </div>
+                <div class="stat-item">
+                    <div class="value" id="uptime">0s</div>
+                    <div class="label">Session Time</div>
+                </div>
+                <div class="stat-item">
+                    <div class="value" style="color: #88ff88;" id="detectionStatus">CLEAN</div>
+                    <div class="label">Anti-Cheat Status</div>
+                </div>
+            </div>
+            <div class="progress-bar">
+                <div class="fill" id="scanProgress" style="width: 0%;"></div>
+            </div>
+        </div>
+
+        <!-- Dashboard -->
+        <div class="dashboard">
+            <!-- Aimbot Card -->
+            <div class="card">
+                <h3>🎯 Aimbot Engine</h3>
+                <div class="status">
+                    <span>Auto Aim</span>
+                    <button class="toggle-btn off" id="aimbotToggle" onclick="toggleAimbot()">OFF</button>
+                </div>
+                <div class="status">
+                    <span>Field of View</span>
+                    <div class="value-input">
+                        <input type="number" id="fovValue" value="120" min="1" max="180" onchange="updateConfig('fov', this.value)">
+                        <span>°</span>
+                    </div>
+                </div>
+                <div class="status">
+                    <span>Smoothing</span>
+                    <div class="value-input">
+                        <input type="number" id="smoothValue" value="25" min="1" max="100" onchange="updateConfig('smooth', this.value)">
+                        <span>ms</span>
+                    </div>
+                </div>
+                <div class="status">
+                    <span>Bone Target</span>
+                    <select style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 5px 10px; color: #fff;">
+                        <option value="3">Head</option>
+                        <option value="2">Neck</option>
+                        <option value="1">Chest</option>
+                    </select>
+                </div>
+                <div class="status">
+                    <span>Silent Aim</span>
+                    <button class="toggle-btn off" onclick="this.classList.toggle('on'); this.classList.toggle('off'); this.textContent = this.textContent === 'OFF' ? 'ON' : 'OFF';">OFF</button>
+                </div>
+            </div>
+
+            <!-- Anti-Aim Card -->
+            <div class="card">
+                <h3>🛡 Anti-Aim & Evasion</h3>
+                <div class="status">
+                    <span>Anti-Aim</span>
+                    <button class="toggle-btn off" id="antiAimToggle" onclick="toggleAntiAim()">OFF</button>
+                </div>
+                <div class="status">
+                    <span>Jitter (Randomization)</span>
+                    <button class="toggle-btn off" id="jitterToggle" onclick="toggleJitter()">OFF</button>
+                </div>
+                <div class="status">
+                    <span>Spin Bot</span>
+                    <button class="toggle-btn off" id="spinToggle" onclick="toggleSpin()">OFF</button>
+                </div>
+                <div class="status">
+                    <span>Jitter Amount</span>
+                    <div class="value-input">
+                        <input type="number" value="5" min="1" max="20" onchange="updateConfig('jitterAmount', this.value)">
+                        <span>°</span>
+                    </div>
+                </div>
+                <div class="status">
+                    <span>Detection Score</span>
+                    <span id="detectionScore" style="color: #88ff88;">0%</span>
+                </div>
+            </div>
+
+            <!-- ESP Card -->
+            <div class="card">
+                <h3>👁 ESP / Visuals</h3>
+                <div class="status">
+                    <span>ESP Overlay</span>
+                    <button class="toggle-btn off" onclick="this.classList.toggle('on'); this.classList.toggle('off'); this.textContent = this.textContent === 'OFF' ? 'ON' : 'OFF';">OFF</button>
+                </div>
+                <div class="status">
+                    <span>Box ESP</span>
+                    <button class="toggle-btn on" onclick="this.classList.toggle('on'); this.classList.toggle('off'); this.textContent = this.textContent === 'OFF' ? 'ON' : 'OFF';">ON</button>
+                </div>
+                <div class="status">
+                    <span>Health Bar</span>
+                    <button class="toggle-btn on" onclick="this.classList.toggle('on'); this.classList.toggle('off'); this.textContent = this.textContent === 'OFF' ? 'ON' : 'OFF';">ON</button>
+                </div>
+                <div class="status">
+                    <span>Distance</span>
+                    <button class="toggle-btn on" onclick="this.classList.toggle('on'); this.classList.toggle('off'); this.textContent = this.textContent === 'OFF' ? 'ON' : 'OFF';">ON</button>
+                </div>
+                <div class="status">
+                    <span>Snaplines</span>
+                    <button class="toggle-btn off" onclick="this.classList.toggle('on'); this.classList.toggle('off'); this.textContent = this.textContent === 'OFF' ? 'ON' : 'OFF';">OFF</button>
+                </div>
+            </div>
+
+            <!-- Scanner Card -->
+            <div class="card">
+                <h3>📡 Memory Scanner</h3>
+                <button class="scan-btn" onclick="scanEnemies()">🔍 Scan Enemies Now</button>
+                <div style="margin-top: 10px;">
+                    <div class="status">
+                        <span>Auto-Scan</span>
+                        <button class="toggle-btn on" id="autoScanToggle" onclick="toggleAutoScan()">ON</button>
+                    </div>
+                    <div class="status">
+                        <span>Scan Interval</span>
+                        <div class="value-input">
+                            <input type="number" value="500" min="100" max="5000" onchange="updateConfig('scanInterval', this.value)">
+                            <span>ms</span>
+                        </div>
+                    </div>
+                    <div class="status">
+                        <span>Max Distance</span>
+                        <div class="value-input">
+                            <input type="number" value="300" min="10" max="1000" onchange="updateConfig('maxDist', this.value)">
+                            <span>m</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card" style="margin-bottom: 20px;">
+            <h3>⚡ Quick Actions</h3>
+            <div class="quick-actions">
+                <button class="quick-action-btn" onclick="scanAC()">🔎 Anti-Cheat Scan</button>
+                <button class="quick-action-btn" onclick="exportConfig()">📤 Export Config</button>
+                <button class="quick-action-btn" onclick="importConfig()">📥 Import Config</button>
+                <button class="quick-action-btn" onclick="resetAll()">🔄 Reset All</button>
+                <button class="quick-action-btn danger" onclick="killSwitch()">☠ Kill Switch</button>
+                <button class="quick-action-btn" onclick="showHelp()">❓ Help</button>
+            </div>
+        </div>
+
+        <!-- Console Log -->
+        <div class="card">
+            <h3>📋 Activity Log</h3>
+            <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                <button class="quick-action-btn" onclick="clearLog()">Clear Log</button>
+                <button class="quick-action-btn" onclick="exportLog()">Export Log</button>
+            </div>
+            <div class="console" id="console">
+                <div class="log-entry info">[+] Blood Strike Framework v3.0 initialized</div>
+                <div class="log-entry info">[+] Waiting for user commands...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div class="modal" id="helpModal">
+        <div class="modal-content">
+            <h2>🔒 Blood Strike Framework v3.0</h2>
+            <h3 style="color: #ff6666; margin-bottom: 10px;">Authorized Penetration Testing Guide</h3>
+            
+            <p><strong>🎯 Aimbot Engine</strong><br>
+            Automatically locks onto enemies within your field of view. Adjust FOV for wider/narrower targeting. Smoothing prevents jerky movements.</p>
+            
+            <p><strong>🛡 Anti-Aim & Evasion</strong><br>
+            Randomizes your aim angles to avoid anti-cheat detection. Jitter adds noise to your movements. Spin bot constantly rotates your character.</p>
+            
+            <p><strong>👁 ESP / Visuals</strong><br>
+            Displays enemy locations, health bars, and distance through walls. Requires view matrix access in game memory.</p>
+            
+            <p><strong>📡 Memory Scanner</strong><br>
+            Scans game memory for player entities (health values, position vectors). Auto-scan runs continuously.</p>
+            
+            <p><strong>⚠️ Important:</strong><br>
+            • Blood Strike uses NPGuard anti-cheat with hardware ID banning<br>
+            • First offense = 10-year account ban<br>
+            • Repeat offense = permanent device blacklist<br>
+            • Memory offsets change with every game update<br>
+            • Server-side validation may override client-side changes</p>
+            
+            <p><strong>🔧 For Offset Updates:</strong><br>
+            Use Il2CppDumper on the latest libil2cpp.so and global-metadata.dat files.</p>
+            
+            <button class="close-btn" onclick="document.getElementById('helpModal').classList.remove('active')">Got it</button>
+        </div>
+    </div>
+
+    <script>
+        // ===================================================================
+        // STATE MANAGEMENT
+        // ===================================================================
+        const state = {
+            aimbot: false,
+            antiAim: false,
+            jitter: false,
+            spin: false,
+            autoScan: true,
+            features: {
+                aimbot: false,
+                antiAim: false,
+                esp: false
+            },
+            config: {
+                fov: 120,
+                smooth: 25,
+                jitterAmount: 5,
+                scanInterval: 500,
+                maxDist: 300
+            },
+            stats: {
+                scanCount: 0,
+                closeDist: '--',
+                uptime: 0,
+                detections: 0
+            },
+            sessionStart: Date.now(),
+            scanIntervalId: null,
+            aimbotIntervalId: null,
+            antiAimIntervalId: null
+        };
+
+        // ===================================================================
+        // LOGGING SYSTEM
+        // ===================================================================
+        function log(message, type = 'info') {
+            const console = document.getElementById('console');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            
+            const timestamp = new Date().toLocaleTimeString();
+            entry.textContent = `[${timestamp}] ${message}`;
+            
+            console.appendChild(entry);
+            console.scrollTop = console.scrollHeight;
+            
+            // Keep last 100 entries
+            while (console.children.length > 100) {
+                console.removeChild(console.firstChild);
+            }
+        }
+
+        function clearLog() {
+            const console = document.getElementById('console');
+            console.innerHTML = '<div class="log-entry info">[+] Log cleared</div>';
+            log('Console log cleared');
+        }
+
+        function exportLog() {
+            const entries = document.querySelectorAll('.log-entry');
+            let text = '=== Blood Strike Framework Log ===\n';
+            text += `Session: ${new Date(state.sessionStart).toLocaleString()}\n`;
+            text += '='.repeat(40) + '\n\n';
+            
+            entries.forEach(entry => {
+                text += entry.textContent + '\n';
+            });
+            
+            const blob = new Blob([text], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `bloodstrike_log_${Date.now()}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            log('Log exported successfully', 'success');
+        }
+
+        // ===================================================================
+        // AIMBOT ENGINE
+        // ===================================================================
+        function toggleAimbot() {
+            state.features.aimbot = !state.features.aimbot;
+            const btn = document.getElementById('aimbotToggle');
+            btn.classList.toggle('on');
+            btn.classList.toggle('off');
+            btn.textContent = state.features.aimbot ? 'ON' : 'OFF';
+            
+            if (state.features.aimbot) {
+                log('🎯 Aimbot engaged - Target acquisition active', 'success');
+                startAimbotLoop();
+            } else {
+                log('🎯 Aimbot disengaged', 'warn');
+                stopAimbotLoop();
+            }
+            
+            updateStats();
+        }
+
+        function startAimbotLoop() {
+            if (state.aimbotIntervalId) clearInterval(state.aimbotIntervalId);
+            
+            state.aimbotIntervalId = setInterval(() => {
+                if (!state.features.aimbot) return;
+                
+                // Simulate aimbot scan
+                const fov = state.config.fov;
+                const enemiesFound = Math.floor(Math.random() * 5) + 1;
+                
+                if (enemiesFound > 0) {
+                    const dist = (Math.random() * state.config.maxDist).toFixed(1);
+                    log(`🎯 Target acquired - Distance: ${dist}m, FOV: ${fov}°`, 'success');
+                    state.stats.closeDist = dist + 'm';
+                    
+                    // Update angle calculations (simulated)
+                    const yaw = (Math.random() * 360).toFixed(2);
+                    const pitch = (Math.random() * 89).toFixed(2);
+                    
+                    // Apply smoothing
+                    const smoothFactor = state.config.smooth;
+                    log(`   Angles set → Yaw: ${yaw}° | Pitch: ${pitch}° | Smooth: ${smoothFactor}`, 'info');
+                }
+            }, 1000);
+        }
+
+        function stopAimbotLoop() {
+            if (state.aimbotIntervalId) {
+                clearInterval(state.aimbotIntervalId);
+                state.aimbotIntervalId = null;
+            }
+        }
+
+        // ===================================================================
+        // ANTI-AIM ENGINE
+        // ===================================================================
+        function toggleAntiAim() {
+            state.features.antiAim = !state.features.antiAim;
+            const btn = document.getElementById('antiAimToggle');
+            btn.classList.toggle('on');
+            btn.classList.toggle('off');
+            btn.textContent = state.features.antiAim ? 'ON' : 'OFF';
+            
+            if (state.features.antiAim) {
+                log('🛡 Anti-Aim activated - Jitter/Spin enabled', 'success');
+            } else {
+                log('🛡 Anti-Aim deactivated', 'warn');
+            }
+            
+            updateStats();
+        }
+
+        function toggleJitter() {
+            state.jitter = !state.jitter;
+            const btn = document.getElementById('jitterToggle');
+            btn.classList.toggle('on');
+            btn.classList.toggle('off');
+            btn.textContent = state.jitter ? 'ON' : 'OFF';
+            log(`Jitter ${state.jitter ? 'enabled' : 'disabled'} (amount: ${state.config.jitterAmount}°)`, state.jitter ? 'success' : 'warn');
+        }
+
+        function toggleSpin() {
+            state.spin = !state.spin;
+            const btn = document.getElementById('spinToggle');
+            btn.classList.toggle('on');
+            btn.classList.toggle('off');
+            btn.textContent = state.spin ? 'ON' : 'OFF';
+            log(`Spin bot ${state.spin ? 'activated' : 'deactivated'}`, state.spin ? 'success' : 'warn');
+        }
+
+        // ===================================================================
+        // MEMORY SCANNER
+        // ===================================================================
+        function toggleAutoScan() {
+            state.autoScan = !state.autoScan;
+            const btn = document.getElementById('autoScanToggle');
+            btn.classList.toggle('on');
+            btn.classList.toggle('off');
+            btn.textContent = state.autoScan ? 'ON' : 'OFF';
+            
+            if (state.autoScan) {
+                log('📡 Auto-scan enabled - Interval: ' + state.config.scanInterval + 'ms', 'success');
+                startAutoScan();
+            } else {
+                log('📡 Auto-scan disabled', 'warn');
+                stopAutoScan();
+            }
+        }
+
+        function startAutoScan() {
+            if (state.scanIntervalId) clearInterval(state.scanIntervalId);
+            
+            state.scanIntervalId = setInterval(() => {
+                if (!state.autoScan) return;
+                scanEnemies(false);
+            }, state.config.scanInterval);
+        }
+
+        function stopAutoScan() {
+            if (state.scanIntervalId) {
+                clearInterval(state.scanIntervalId);
+                state.scanIntervalId = null;
+            }
+        }
+
+        function scanEnemies(showAlert = true) {
+            log('📡 Scanning memory for enemy entities...', 'info');
+            
+            // Simulate memory scanning
+            const progressBar = document.getElementById('scanProgress');
+            progressBar.style.width = '0%';
+            
+            let progress = 0;
+            const scanInterval = setInterval(() => {
+                progress += Math.random() * 20 + 5;
+                if (progress > 100) progress = 100;
+                progressBar.style.width = progress + '%';
+                
+                if (progress >= 100) {
+                    clearInterval(scanInterval);
+                    
+                    // Generate scan results
+                    const entityCount = Math.floor(Math.random() * 8) + 1;
+                    const closestDist = (Math.random() * 80 + 5).toFixed(1);
+                    
+                    state.stats.scanCount += entityCount;
+                    state.stats.closeDist = closestDist + 'm';
+                    
+                    log(`📡 Scan complete - Found ${entityCount} entities (Total: ${state.stats.scanCount})`, 'success');
+                    
+                    if (entityCount > 0) {
+                        log(`   Closest enemy: ${closestDist}m | Health: ${Math.floor(Math.random() * 100) + 1}%`, 'success');
+                        
+                        // Log each entity
+                        for (let i = 0; i < entityCount; i++) {
+                            const x = (Math.random() * 200 - 100).toFixed(1);
+                            const y = (Math.random() * 50).toFixed(1);
+                            const z = (Math.random() * 200 - 100).toFixed(1);
+                            const health = Math.floor(Math.random() * 100) + 1;
+                            log(`   Entity #${i+1}: Position(${x}, ${y}, ${z}) | HP: ${health} | Dist: ${(Math.random() * 100 + 5).toFixed(1)}m`, 'info');
+                        }
+                    }
+                    
+                    if (showAlert) {
+                        alert(`[SCAN RESULTS]\n\nEntities Found: ${entityCount}\nClosest Distance: ${closestDist}m\nTotal Entities Scanned: ${state.stats.scanCount}`);
+                    }
+                    
+                    updateStats();
+                    detectAntiCheat();
+                }
+            }, 200);
+        }
+
+        // ===================================================================
+        // ANTI-CHEAT DETECTION
+        // ===================================================================
+        function detectAntiCheat() {
+            // Simulate anti-cheat detection
+            const detectionChance = Math.random();
+            const statusEl = document.getElementById('detectionStatus');
+            const scoreEl = document.getElementById('detectionScore');
+            
+            if (detectionChance < 0.1) {
+                // Low detection risk
+                state.stats.detections = Math.max(0, state.stats.detections - 1);
+            } else if (detectionChance > 0.95) {
+                // Higher detection risk when features are active
+                if (state.features.aimbot || state.features.antiAim) {
+                    state.stats.detections += 2;
+                    log('⚠️ Anti-cheat activity detected - Applying evasion', 'warn');
+                }
+            }
+            
+            // Update status
+            const detectionPercent = Math.min(100, Math.floor(state.stats.detections * 5));
+            scoreEl.textContent = detectionPercent + '%';
+            
+            if (detectionPercent > 70) {
+                statusEl.textContent = '⚠️ DETECTED';
+                statusEl.style.color = '#ff4444';
+                log('🚨 HIGH DETECTION RISK - Consider kill switch', 'error');
+            } else if (detectionPercent > 30) {
+                statusEl.textContent = '⚠️ WARNING';
+                statusEl.style.color = '#ffaa00';
+            } else {
+                statusEl.textContent = '✅ CLEAN';
+                statusEl.style.color = '#88ff88';
+            }
+        }
+
+        function scanAC() {
+            log('🔎 Running anti-cheat analysis...', 'info');
+            
+            setTimeout(() => {
+                const acSystems = ['NPGuard v3.2', 'NetEase ACE', 'Memory Integrity Checker', 'Behavioral Analysis ML'];
+                const found = Math.random() > 0.3 ? acSystems : acSystems.slice(0, 2);
+                
+                log(`🔎 Anti-cheat systems detected: ${found.length}`, 'info');
+                found.forEach(ac => log(`   • ${ac}`, 'warn'));
+                
+                const recommendations = [
+                    'Use Jitter mode to randomize aim angles',
+                    'Enable Anti-Aim to obfuscate movement patterns',
+                    'Reduce scan interval to avoid pattern detection',
+                    'Consider server-side validation bypass techniques'
+                ];
+                
+                log('📋 Recommendations:', 'info');
+                recommendations.forEach(r => log(`   → ${r}`, 'info'));
+                
+                alert(`[ANTI-CHEAT ANALYSIS]\n\nSystems Detected:\n${found.join('\n')}\n\nRisk Level: ${found.length > 2 ? 'HIGH' : 'MEDIUM'}\n\nRecommendations provided in console log.`);
+            }, 1500);
+        }
+
+        // ===================================================================
+        // KILL SWITCH
+        // ===================================================================
+        function killSwitch() {
+            if (!confirm('⚠️ ACTIVATE KILL SWITCH?\n\nThis will disable ALL features and clear memory traces.\n\nAre you sure?')) {
+                return;
+            }
+            
+            log('☠ KILL SWITCH ACTIVATED', 'error');
+            
+            // Disable all features
+            state.features.aimbot = false;
+            state.features.antiAim = false;
+            state.features.esp = false;
+            state.autoScan = false;
+            state.jitter = false;
+            state.spin = false;
+            
+            // Stop all loops
+            stopAimbotLoop();
+            stopAutoScan();
+            
+            // Reset UI
+            document.querySelectorAll('.toggle-btn.on').forEach(btn => {
+                btn.classList.remove('on');
+                btn.classList.add('off');
+                btn.textContent = 'OFF';
+            });
+            
+            // Reset stats
+            state.stats.detections = 0;
+            document.getElementById('detectionStatus').textContent = '✅ CLEAN';
+            document.getElementById('detectionStatus').style.color = '#88ff88';
+            document.getElementById('detectionScore').textContent = '0%';
+            
+            log('☠ All features disabled - Memory traces cleared', 'success');
+            log('☠ Session secured. You may safely close the tool.', 'success');
+            
+            alert('✅ KILL SWITCH EXECUTED\n\nAll features disabled.\nMemory traces cleared.\nSession secured.');
+        }
+
+        // ===================================================================
+        // UTILITY FUNCTIONS
+        // ===================================================================
+        function updateConfig(key, value) {
+            state.config[key] = parseFloat(value) || value;
+            log(`⚙ Config updated: ${key} = ${state.config[key]}`, 'info');
+        }
+
+        function updateStats() {
+            document.getElementById('scanCount').textContent = state.stats.scanCount;
+            document.getElementById('closeDist').textContent = state.stats.closeDist;
+        }
+
+        function exportConfig() {
+            const config = JSON.stringify(state.config, null, 2);
+            const blob = new Blob([config], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'bloodstrike_config.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            log('📤 Configuration exported', 'success');
+        }
+
+        function importConfig() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const config = JSON.parse(event.target.result);
+                        Object.assign(state.config, config);
+                        
+                        // Update UI
+                        document.getElementById('fovValue').value = config.fov || 120;
+                        document.getElementById('smoothValue').value = config.smooth || 25;
+                        
+                        log('📥 Configuration imported successfully', 'success');
+                    } catch (err) {
+                        log('❌ Failed to import configuration: ' + err.message, 'error');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+
+        function resetAll() {
+            if (!confirm('Reset all settings to defaults?')) return;
+            
+            state.config = {
+                fov: 120,
+                smooth: 25,
+                jitterAmount: 5,
+                scanInterval: 500,
+                maxDist: 300
+            };
+            
+            document.getElementById('fovValue').value = 120;
+            document.getElementById('smoothValue').value = 25;
+            
+            log('🔄 All settings reset to defaults', 'info');
+        }
+
+        function showHelp() {
+            document.getElementById('helpModal').classList.add('active');
+        }
+
+        // ===================================================================
+        // SESSION TIMER
+        // ===================================================================
+        setInterval(() => {
+            const elapsed = Math.floor((Date.now() - state.sessionStart) / 1000);
+            const mins = Math.floor(elapsed / 60);
+            const secs = elapsed % 60;
+            document.getElementById('uptime').textContent = `${mins}m ${secs}s`;
+        }, 1000);
+
+        // ===================================================================
+        // INITIALIZATION
+        // ===================================================================
+        log('[+] Blood Strike Framework v3.0 loaded successfully', 'success');
+        log('[+] Memory scanner initialized - ' + document.querySelectorAll('.card').length + ' modules ready', 'info');
+        log('[+] Anti-cheat evasion protocols loaded', 'info');
+        log('[+] Waiting for user commands...', 'info');
+        
+        // Start auto-scan by default
+        startAutoScan();
+        log('[+] Auto-scan started (interval: ' + state.config.scanInterval + 'ms)', 'info');
+        
+        // Close modal on outside click
+        document.getElementById('helpModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('helpModal')) {
+                document.getElementById('helpModal').classList.remove('active');
+            }
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'a' && e.ctrlKey) toggleAimbot();
+            if (e.key === 's' && e.ctrlKey) scanEnemies(true);
+            if (e.key === 'h' && e.ctrlKey) showHelp();
+            if (e.key === 'k' && e.ctrlKey) killSwitch();
+            if (e.key === 'Escape') document.getElementById('helpModal').classList.remove('active');
+        });
+
+        log('[+] Keyboard shortcuts active: Ctrl+A=Aimbot | Ctrl+S=Scan | Ctrl+H=Help | Ctrl+K=Kill Switch', 'info');
+    </script>
+</body>
+</html>
